@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>星盘首页</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei";
+        }
+
+        body {
+            background-color: #fff6ee;
+            padding: 35px;
+            max-width: 1150px;
+            margin: 0 auto;
+        }
+
+        .header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 35px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .user-greet {
+            font-size: 19px;
+            color: #333333;
+        }
+
+        .time-weather {
+            font-size: 16px;
+            color: #555555;
+        }
+
+        .module-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 22px;
+            margin-bottom: 50px;
+        }
+
+        .module-card {
+            background: #ffffff;
+            border-radius: 22px;
+            padding: 35px;
+            box-shadow: 0 5px 18px rgba(0, 0, 0, 0.04);
+            cursor: pointer;
+            transition: transform 0.25s ease;
+        }
+
+        .module-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-icon {
+            font-size: 40px;
+            margin-bottom: 14px;
+        }
+
+        .card-title {
+            font-size: 21px;
+            color: #222;
+            margin-bottom: 8px;
+        }
+
+        .card-intro {
+            font-size: 14px;
+            color: #777777;
+            line-height: 1.6;
+        }
+
+        .footer-slogan {
+            text-align: center;
+            color: #888;
+            font-style: italic;
+            margin-top: 50px;
+            font-size: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header-bar">
+        <div class="user-greet">⭐ 早安，小星同学</div>
+        <div class="time-weather">
+            <span id="clock">00:00</span>
+            &nbsp;&nbsp;🌤 武汉 26℃
+        </div>
+    </div>
+
+    <div class="module-grid">
+        <div class="module-card" onclick="location.href='/today'">
+            <div class="card-icon">☑️</div>
+            <div class="card-title">今日星轨</div>
+            <div class="card-intro">制定当日待办清单，分类记录工作、学习与生活任务，完成状态一目了然。</div>
+        </div>
+
+        <div class="module-card" onclick="location.href='/month'">
+            <div class="card-icon">🗺️</div>
+            <div class="card-title">星辰蓝图</div>
+            <div class="card-intro">规划月度长远目标，划分五大类别，自动统计整体完成进度，稳步完成计划。</div>
+        </div>
+
+        <div class="module-card" onclick="location.href='/focus'">
+            <div class="card-icon">🍅</div>
+            <div class="card-title">专注星流</div>
+            <div class="card-intro">标准番茄工作法计时器，绑定对应待办任务，自动汇总每日专注时长与番茄数量。</div>
+        </div>
+
+        <div class="module-card" onclick="location.href='/note'">
+            <div class="card-icon">📜</div>
+            <div class="card-title">心灵星语</div>
+            <div class="card-intro">记录每日心情与感悟，自动带入当日已完成任务，留存属于自己的成长回忆。</div>
+        </div>
+    </div>
+
+    <div class="footer-slogan">种一棵树最好的时间是十年前，其次是现在</div>
+
+    <script>
+        function updateClock() {
+            const now = new Date();
+            let hour = String(now.getHours()).padStart(2, '0');
+            let minute = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById("clock").innerText = `${hour}:${minute}`;
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>专注星流 - 番茄计时模块</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei";
+        }
+
+        body {
+            background: #fff6ee;
+            padding: 26px;
+            text-align: center;
+            max-width: 720px;
+            margin: 0 auto;
+        }
+
+        .back-nav {
+            text-align: left;
+            color: #666;
+            margin-bottom: 18px;
+            cursor: pointer;
+        }
+
+        .page-title {
+            font-size: 25px;
+            margin-bottom: 28px;
+        }
+
+        #task-select {
+            width: 320px;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid #dddddd;
+            margin-bottom: 35px;
+            font-size: 15px;
+        }
+
+        .time-circle {
+            width: 280px;
+            height: 280px;
+            border-radius: 50%;
+            border: 9px solid #e0edff;
+            margin: 0 auto 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .time-num {
+            font-size: 56px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .time-option-group {
+            display: flex;
+            gap: 14px;
+            justify-content: center;
+            margin-bottom: 35px;
+        }
+
+        .time-tag {
+            padding: 9px 18px;
+            border: 1px solid #cccccc;
+            border-radius: 22px;
+            background: #ffffff;
+            cursor: pointer;
+        }
+
+        .control-group {
+            display: flex;
+            gap: 18px;
+            justify-content: center;
+            margin-bottom: 35px;
+        }
+
+        .ctrl-btn {
+            padding: 14px 30px;
+            border: none;
+            border-radius: 13px;
+            background: #a8d1ff;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .stat-text {
+            font-size: 17px;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="back-nav" onclick="location.href='/'">← 返回星盘首页</div>
+    <h2 class="page-title">🍅 专注星流 番茄计时器</h2>
+
+    <select id="task-select">
+        <option value="">请选择需要专注完成的待办任务</option>
+    </select>
+
+    <div class="time-circle">
+        <div class="time-num" id="showTime">25:00</div>
+    </div>
+
+    <div class="time-option-group">
+        <div class="time-tag" onclick="setTimeMin(25)">🍅 25分钟标准专注</div>
+        <div class="time-tag" onclick="setTimeMin(5)">🌿 5分钟短时休息</div>
+        <div class="time-tag" onclick="setTimeMin(15)">☕ 15分钟长时休息</div>
+    </div>
+
+    <div class="control-group">
+        <button class="ctrl-btn" id="startBtn" onclick="timerSwitch()">开始计时</button>
+        <button class="ctrl-btn" onclick="timerReset()">重置计时器</button>
+    </div>
+
+    <div class="stat-text" id="todayStat">今日已完成：0 个番茄钟，累计专注 0 分钟</div>
+
+    <script>
+        let totalSecond = 25 * 60;
+        let timerTask = null;
+        let isRunning = false;
+        let bindTaskId = null;
+
+        function refreshTimeView(){
+            let m = Math.floor(totalSecond / 60);
+            let s = totalSecond % 60;
+            let mStr = String(m).padStart(2,"0");
+            let sStr = String(s).padStart(2,"0");
+            document.getElementById("showTime").innerText = `${mStr}:${sStr}`;
+        }
+        refreshTimeView();
+
+        function setTimeMin(minute){
+            stopTimer();
+            totalSecond = minute * 60;
+            refreshTimeView();
+        }
+
+        function timerSwitch(){
+            if(isRunning){
+                stopTimer();
+                document.getElementById("startBtn").innerText = "继续计时";
+                return;
+            }
+            bindTaskId = document.getElementById("task-select").value;
+            isRunning = true;
+            document.getElementById("startBtn").innerText = "暂停";
+            timerTask = setInterval(()=>{
+                totalSecond --;
+                refreshTimeView();
+                if(totalSecond <= 0){
+                    stopTimer();
+                    alert("本次计时结束，可以适当放松休息一下~");
+                    if(bindTaskId){
+                        fetch("/pomodoro/add",{
+                            method:"POST",
+                            headers:{"Content-Type":"application/json"},
+                            body:JSON.stringify({task_bind_id:bindTaskId,duration:25})
+                        }).then(()=>loadStatData());
+                    }
+                    setTimeMin(5);
+                }
+            },1000);
+        }
+
+        function stopTimer(){
+            clearInterval(timerTask);
+            isRunning = false;
+        }
+
+        function timerReset(){
+            stopTimer();
+            totalSecond = 25 * 60;
+            refreshTimeView();
+            document.getElementById("startBtn").innerText = "开始计时";
+        }
+
+        function loadTaskOption(){
+            fetch("/task/list")
+            .then(res=>res.json())
+            .then(data=>{
+                let selectBox = document.getElementById("task-select");
+                data.data.forEach(item=>{
+                    if(!item.is_finish){
+                        selectBox.innerHTML += `<option value="${item.id}">${item.content}</option>`;
+                    }
+                })
+            })
+        }
+
+        function loadStatData(){
+            fetch("/pomodoro/today_total")
+            .then(res=>res.json())
+            .then(data=>{
+                document.getElementById("todayStat").innerText =
+                `今日已完成：${data.pomodoro_count} 个番茄钟，累计专注 ${data.total_minute} 分钟`;
+            })
+        }
+
+        loadTaskOption();
+        loadStatData();
+    </script>
+</body>
+</html>

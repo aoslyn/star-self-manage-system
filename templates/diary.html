@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>心灵星语 - 个人日记模块</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei";
+        }
+
+        body {
+            background: #fff6ee;
+            padding: 26px;
+            max-width: 1120px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 26px;
+        }
+
+        .back-nav {
+            grid-column: 1 / -1;
+            color: #666;
+            margin-bottom: 18px;
+            cursor: pointer;
+            display: inline-block;
+        }
+
+        .page-title {
+            grid-column: 1 / -1;
+            font-size: 25px;
+            margin-bottom: 18px;
+        }
+
+        .mood-select-bar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .mood-item {
+            font-size: 30px;
+            padding: 10px;
+            border: 1px solid #dddddd;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        .mood-active {
+            background-color: #e0edff;
+        }
+
+        #diary-content {
+            width: 100%;
+            min-height: 330px;
+            padding: 18px;
+            border-radius: 15px;
+            border: 1px solid #ddd;
+            outline: none;
+            font-size: 15px;
+            resize: none;
+            margin-bottom: 18px;
+        }
+
+        .button-group button {
+            padding: 13px 25px;
+            border: none;
+            border-radius: 13px;
+            cursor: pointer;
+            font-size: 15px;
+            margin-right: 15px;
+        }
+
+        .save-btn {
+            background: #a8d1ff;
+        }
+
+        .summary-btn {
+            background: #ffd3b6;
+        }
+
+        .history-title {
+            font-size: 18px;
+            margin-bottom: 16px;
+        }
+
+        .history-card {
+            background: #ffffff;
+            border-radius: 13px;
+            padding: 16px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+        }
+
+        .preview-text {
+            font-size: 13px;
+            color: #777;
+            margin-top: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="back-nav" onclick="location.href='/'">← 返回星盘首页</div>
+    <h2 class="page-title">📜 心灵星语 <span id="dateShow"></span></h2>
+
+    <div class="edit-area">
+        <div class="mood-select-bar">
+            <div class="mood-item" data-val="开心">😊</div>
+            <div class="mood-item" data-val="平静">😐</div>
+            <div class="mood-item" data-val="疲惫">😪</div>
+            <div class="mood-item" data-val="奋斗">🔥</div>
+        </div>
+        <textarea id="diary-content" placeholder="记录今日的感悟、收获与心绪，可以写下复盘总结、情绪感想和未来期许……"></textarea>
+        <div class="button-group">
+            <button class="save-btn" onclick="saveDiaryData()">保存今日心语</button>
+            <button class="summary-btn" onclick="autoAddTaskSummary()">自动插入今日任务小结</button>
+        </div>
+    </div>
+
+    <div class="history-area" id="historyBox">
+        <h3 class="history-title">过往星光 历史日记</h3>
+    </div>
+
+    <script>
+        let chooseMood = "开心";
+        const weekArr = ["星期日","星期一","星期二","星期三","星期四","星期五","星期六"];
+        const now = new Date();
+        document.getElementById("dateShow").innerText = `${now.getMonth()+1}月${now.getDate()}日 ${weekArr[now.getDay()]}`;
+
+        document.querySelectorAll(".mood-item").forEach(el=>{
+            el.onclick = function(){
+                document.querySelectorAll(".mood-item").forEach(m=>m.classList.remove("mood-active"));
+                this.classList.add("mood-active");
+                chooseMood = this.dataset.val;
+            }
+        })
+        document.querySelector('.mood-item[data-val="开心"]').classList.add("mood-active");
+
+        function loadTodayDiary(){
+            fetch("/diary/today")
+            .then(res=>res.json())
+            .then(data=>{
+                if(data.data){
+                    document.getElementById("diary-content").value = data.data.article;
+                    chooseMood = data.data.mood;
+                    document.querySelectorAll(".mood-item").forEach(el=>{
+                        el.classList.toggle("mood-active", el.dataset.val === chooseMood);
+                    })
+                }
+            })
+        }
+
+        function saveDiaryData(){
+            let articleText = document.getElementById("diary-content").value;
+            fetch("/diary/save",{
+                method:"POST",
+                headers:{"Content-Type":"application/json"},
+                body:JSON.stringify({mood:chooseMood,article:articleText})
+            }).then(()=>{
+                alert("今日日记已经成功存档✅");
+                loadHistoryList();
+            })
+        }
+
+        function autoAddTaskSummary(){
+            fetch("/task/list")
+            .then(res=>res.json())
+            .then(data=>{
+                let finishTaskList = data.data.filter(item => item.is_finish);
+                let appendStr = "\n\n===== 今日完成任务汇总 =====\n";
+                finishTaskList.forEach((item,index)=>{
+                    appendStr += `${index+1}. ${item.content}\n`;
+                })
+                document.getElementById("diary-content").value += appendStr;
+            })
+        }
+
+        function loadHistoryList(){
+            fetch("/diary/history")
+            .then(res=>res.json())
+            .then(data=>{
+                let box = document.getElementById("historyBox");
+                box.innerHTML = "<h3 class='history-title'>过往星光 历史日记</h3>";
+                data.data.forEach(item=>{
+                    box.innerHTML += `
+                    <div class="history-card" onclick="openOldDiary('${item.write_date}','${item.mood}','${item.article.replaceAll("'","\\'")}')">
+                        <div>${item.write_date} &nbsp; ${item.mood}</div>
+                        <p class="preview-text">${item.preview}……</p >
+                    </div>
+                    `;
+                })
+            })
+        }
+
+        function openOldDiary(date,mood,article){
+            document.getElementById("diary-content").value = article;
+            chooseMood = mood;
+            document.querySelectorAll(".mood-item").forEach(el=>{
+                el.classList.toggle("mood-active", el.dataset.val === chooseMood);
+            })
+        }
+
+        loadTodayDiary();
+        loadHistoryList();
+    </script>
+</body>
+</html>
